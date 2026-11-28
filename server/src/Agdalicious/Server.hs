@@ -219,8 +219,7 @@ handlers =
             runGoalCommand (Uri u) (round g) cmd (case drop 1 rest of Aeson.String i : _ -> Just i; _ -> Nothing)
             respond (Right (InR Null))
           (c, Aeson.Success [Aeson.String u, Aeson.String mode, Aeson.String expr]) | c == WorkspaceAction.computeCommandName -> do
-            runCompute (Uri u) mode expr
-            respond (Right (InR Null))
+            respond . Right . InL =<< runCompute (Uri u) mode expr
           _ -> respond (Left (TResponseError (InR ErrorCodes_InvalidParams) "unknown command" Nothing))
     , requestHandler SMethod_CompletionItemResolve $ \req respond ->
         respond . Right =<< resolveItem (req ^. L.params)
@@ -565,15 +564,17 @@ runGoalCommand uri g cmd input = do
 -- * Workspace actions
 
 -- | Evaluate an expression in the scope of a document
--- ("Agdalicious.WorkspaceAction.ComputeToplevel"), and show its normal form.
-runCompute :: Uri -> T.Text -> T.Text -> ServerM ()
+-- ("Agdalicious.WorkspaceAction.ComputeToplevel"). The reply to the command
+-- says what came of it, for the editor to show where it likes:
+-- @{"expression": …, "result": …}@, or @"error"@ in place of @"result"@.
+runCompute :: Uri -> T.Text -> T.Text -> ServerM Aeson.Value
 runCompute uri mode expr = do
   rs <- query uri (WorkspaceAction.computeLine mode expr)
   sh <- asks shadow
-  let tell kind = sendNotification SMethod_WindowShowMessage . ShowMessageParams kind . Shadow.unshadow sh
-  case WorkspaceAction.computeResult rs of
-    Right nf -> tell MessageType_Info (expr <> " ⟶ " <> nf)
-    Left err -> tell MessageType_Error err
+  pure . Aeson.object $
+    ("expression" .= expr) : case WorkspaceAction.computeResult rs of
+      Right nf -> ["result" .= nf]
+      Left err -> ["error" .= Shadow.unshadow sh err]
 
 -- | The text in a hole (@{! x !}@: @x@; @?@: nothing).
 holeContents :: T.Text -> T.Text

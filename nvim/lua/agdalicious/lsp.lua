@@ -37,13 +37,34 @@ vim.lsp.commands["agdalicious.goal"] = function(command, ctx)
   end
 end
 
+-- Shows what an evaluation came to (the reply to agdalicious.compute) in a
+-- float at the cursor, and keeps it in :messages.
+local function show_compute(err, result)
+  if err then
+    vim.notify("agdalicious: " .. (err.message or vim.inspect(err)), vim.log.levels.ERROR)
+    return
+  end
+  if type(result) ~= "table" then
+    return
+  end
+  local failed = result.error ~= nil
+  local body = failed and result.error or result.result
+  vim.api.nvim_echo({ { result.expression .. " ⟶ " .. body, failed and "ErrorMsg" or "Normal" } }, true, {})
+  local lines = vim.list_extend({ result.expression, "⟶" }, vim.split(body, "\n"))
+  vim.lsp.util.open_floating_preview(lines, failed and "" or "agda", {
+    border = "rounded",
+    focus_id = "agdalicious.compute",
+    title = failed and " Agda: error " or " Agda ",
+  })
+end
+
 -- Evaluating an expression in the scope of the document (the server's
 -- runCompute): if there is no expression, ask for it.
 vim.lsp.commands["agdalicious.compute"] = function(command, ctx)
   local client = vim.lsp.get_client_by_id(ctx.client_id)
   local uri, mode, expr = unpack(command.arguments)
   local run = function(e)
-    client:request("workspace/executeCommand", { command = command.command, arguments = { uri, mode, e } }, nil, ctx.bufnr)
+    client:request("workspace/executeCommand", { command = command.command, arguments = { uri, mode, e } }, show_compute, ctx.bufnr)
   end
   if type(expr) == "string" and expr ~= "" then
     run(expr)

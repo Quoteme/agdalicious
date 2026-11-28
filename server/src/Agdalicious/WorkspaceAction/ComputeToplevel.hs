@@ -24,7 +24,8 @@ data Compute = Compute {computeTitle :: Text, computeMode :: Text}
 
 -- | The workspace command that evaluates. Its arguments: the document, the
 -- @ComputeMode@, and the expression, which an editor that is not given one
--- asks for (see @nvim/lua/agdalicious/lsp.lua@).
+-- asks for; its reply is the result, which the editor shows (see
+-- @nvim/lua/agdalicious/lsp.lua@).
 computeCommandName :: Text
 computeCommandName = "agdalicious.compute"
 
