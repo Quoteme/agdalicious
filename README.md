@@ -1,7 +1,7 @@
 <img width="6211" height="1007" alt="Agdalicious — The tastiest LSP & extension for Agda" src="https://github.com/user-attachments/assets/65915654-6ac9-4f2f-a50d-aa5bc1a4838f" />
 
 <p align="center">
-  A LSP implementation with editor plugins (like Neovim) to make working with Agda fun.
+  A LSP implementation with editor plugins (like <a href="https://neovim.io/">Neovim</a>) to make working with <a href="https://agda.readthedocs.io/">Agda</a> fun. An alternative to <a href="https://github.com/agda/cornelis/">cornelis</a>.
   <br/>
   <em>Check out this short tour of some of the features in the Neovim plugin</em>
 </p>
