@@ -15,6 +15,10 @@ Complete tour
 
 https://github.com/user-attachments/assets/bb1f3b16-e2e3-4143-894f-93f098fabd31
 
+Evaluating functions interactively
+
+https://github.com/user-attachments/assets/92301fed-eb70-4628-8c17-f02bd84f8d8c
+
 Various screenshots
 
 <img width="491" height="480" alt="image" src="https://github.com/user-attachments/assets/c0145cca-3aad-4720-a022-bc5f0e0cc66d" />
