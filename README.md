@@ -160,3 +160,7 @@ nix build .#agdalicious-manual            # the hover texts from the Agda user m
 
 - params: `{ textDocument: { uri }, position: { line, character } }`
 - result: `{ goals: [{ name, goalType, context: [string] }], messages: [string] }`
+
+## AI disclaimer
+
+AI tools were used in the development of this project. While the codebase is reviewed to guard against AI-slop, some may pass through here and there from time to time. A stated goal is to rewrite such sections if needed.
