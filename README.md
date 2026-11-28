@@ -1,61 +1,43 @@
-# agdalicious
+<img width="6211" height="1007" alt="Agdalicious — The tastiest LSP & extension for Agda" src="https://github.com/user-attachments/assets/65915654-6ac9-4f2f-a50d-aa5bc1a4838f" />
 
-Agda support for neovim, modelled on lean.nvim:
-
-- `server/`: **agdalicious-lsp**, a Haskell language server. It does the actual work: loading files in Agda, goals, diagnostics.
-- `nvim/`: a thin Lua plugin. It starts the server, shows the infoview (`:AgdaInfo`), expands `\`-abbreviations as you type (`\lambda` → `λ`, `\to` → `→`, `\bN` → `ℕ`, ...) and makes `<C-a>`/`<C-x>` count in sub- and superscripts.
-- `tree-sitter-agda/`: a tree-sitter grammar for highlighting before (or without) Agda. It parses declarations and layout exactly and expressions as flat sequences, since mixfix operators can't be parsed without scope information. All 1266 files of agda-stdlib 2.4 parse without errors. Build it with `nix build .#agdalicious-treesitter` (a runtimepath directory with `parser/agda.so` and `queries/agda/`). The plugin starts it on `.agda` buffers when it is on the runtimepath. Develop with `cd tree-sitter-agda && tree-sitter generate && tree-sitter test`.
-- `docs/agda-interaction.md`: what `agda --interaction-json` and the Emacs mode can do: every command, response and key binding.
-
-Every open and edit type-checks the buffer (unsaved contents included) in a persistent `agda --interaction-json` process, along with the other open files that may import it, and shows errors and warnings as diagnostics. Go to definition (`vim.lsp.buf.definition()`, `gd` with most configs) uses the definition sites Agda reports while checking, hovering (`K`) explains what is under the cursor (see [Hover](#hover)), and completion offers keywords, pragmas, options, modules and names (see [Completion](#completion)). The infoview request (`agda/infoview`) still returns placeholder text.
-
-## Screenshots
-
-Complete tour
+<p align="center">
+  A LSP implementation with editor plugins (like Neovim) to make working with Agda fun.
+  <br/>
+  <em>Check out this short tour of some of the features in the Neovim plugin</em>
+</p>
 
 https://github.com/user-attachments/assets/bb1f3b16-e2e3-4143-894f-93f098fabd31
 
-Evaluating functions interactively
+<details>
+  <summary>→ Further screenshots and videos ←</summary>
 
 https://github.com/user-attachments/assets/92301fed-eb70-4628-8c17-f02bd84f8d8c
+<p align="center">
+  <em>Example of evaluating functions interactively in the Neovim plugin</em>
+</p>
 
-Various screenshots
+| Screenshot | Description |
+|---|---|
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/c0145cca-3aad-4720-a022-bc5f0e0cc66d" /> | Overview of the interface |
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/5b72239a-9318-4beb-a99a-83ecdbff6d78" /> | Feature/detail view |
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/9cf14585-1ec6-469f-99c7-405ca93ef345" /> | Another relevant view |
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/a1c9a354-1479-4834-8f51-d6ec6874a043" /> | Additional screenshot |
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/b7e412ad-dd2f-490b-9096-5943abe399ad" /> | Code action: import a missing module |
+| <img height="300" width="auto" alt="Screenshot" src="https://github.com/user-attachments/assets/14ae122f-edb7-4b50-9d7c-669dd50f7b76" /> | Result of the import action |
 
-<img width="491" height="480" alt="image" src="https://github.com/user-attachments/assets/c0145cca-3aad-4720-a022-bc5f0e0cc66d" />
-
-<img width="502" height="460" alt="image" src="https://github.com/user-attachments/assets/5b72239a-9318-4beb-a99a-83ecdbff6d78" />
-
-<img width="708" height="513" alt="image" src="https://github.com/user-attachments/assets/9cf14585-1ec6-469f-99c7-405ca93ef345" />
-
-<img width="472" height="575" alt="image" src="https://github.com/user-attachments/assets/a1c9a354-1479-4834-8f51-d6ec6874a043" />
-
-Example of a code action to import a missing module
-<img width="697" height="216" alt="image" src="https://github.com/user-attachments/assets/b7e412ad-dd2f-490b-9096-5943abe399ad" />
-<img width="542" height="400" alt="image" src="https://github.com/user-attachments/assets/14ae122f-edb7-4b50-9d7c-669dd50f7b76" />
-
-Example of code actions following [holes and case splitting of the Agda guide](https://agda.readthedocs.io/en/latest/getting-started/a-taste-of-agda.html#holes-and-case-splitting)
 
 
 https://github.com/user-attachments/assets/e465078f-5872-45f1-a45d-3d3e27bdd1c7
+<p align="center">
+  <em>Example of code actions following <a href="https://agda.readthedocs.io/en/latest/getting-started/a-taste-of-agda.html#holes-and-case-splitting">holes and case splitting of the Agda guide</a></em>
+</p>
 
+  
+</details>
 
+## Installation
 
-## Development
-
-```sh
-nix develop                              # ghc, cabal, hls, agda + stdlib, neovim, lua-ls
-(cd server && cabal build)
-nix build .#agdalicious-lsp               # the server
-nix build .#agdalicious-nvim              # the plugin, as a vim plugin derivation
-nix run .#nvim -- test/Example.agda      # throwaway neovim with both wired up
-nix build .#agdalicious-manual            # the hover texts from the Agda user manual
-```
-
-The dev shell links the generated hover texts to `server/data/manual.json`, where `cabal build` compiles them in. Without that file the server still builds, just without them.
-
-## Using the plugin
-
-With [lazy.nvim](https://github.com/folke/lazy.nvim), from the `dist` branch:
+**First**: install the plugin using [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
@@ -69,36 +51,35 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim), from the `dist` branch:
 }
 ```
 
-Make sure you also have `agdalicious-lsp` on your `PATH`, for example by running:
-
-```bash
-nix shell github:Quoteme/agdalicious#agdalicious-lsp
-```
-
-If you also want haskell-language-server support inside `FOREIGN GHC ...` blocks, ensure `ghc` and `haskell-language-server` are also available (both from the same nixpkgs, see [Foreign code](#foreign-code)):
-
-```bash
-nix shell github:Quoteme/agdalicious#agdalicious-lsp nixpkgs#haskell-language-server nixpkgs#ghc
-```
-
-Manual installation can also be done by calling `setup` yourself:
-
+<details>
+  <summary>Installation without lazy.nvim</summary>
+  
 ```lua
 require("agdalicious").setup({
   lsp = { cmd = { "agdalicious-lsp" } },
   unicode = { extra = { ["bZ"] = "ℤ" } },
 })
 ```
+</details>
 
-`:AgdaInfo [open|close|toggle]` opens the infoview, which follows the cursor.
+**Second**: Install `agdalicious-lsp` into your `PATH`:
+
+```bash
+# example: enter a nix shell with it!
+nix shell github:Quoteme/agdalicious#agdalicious-lsp
+# or optional, for `FOREIGN GHC ...` support (injected haskell LSP) also install haskell-language-server and ghc:
+nix shell github:Quoteme/agdalicious#agdalicious-lsp nixpkgs#haskell-language-server nixpkgs#ghc
+```
 
 ### Unicode input
 
-An abbreviation is replaced as soon as it can't be extended any further (`\lambda`). An ambiguous one, such as `\to` (which could still become `\top`), is replaced when the next character rules out the longer ones, or when you leave insert mode. The table is in `nvim/lua/agdalicious/abbreviations.lua`.
+In insert mode, start with `\`, followed by a code for the unicode symbol.
+See https://agda.readthedocs.io/en/latest/tools/emacs-mode.html#unicode-input for further details.
 
 ### Sub- and superscripts
 
-In Agda buffers `<C-a>` and `<C-x>` also increment and decrement numbers written in sub- or superscript digits: `x₁` → `x₂`, `n⁹` → `n¹⁰`, `x₀` → `x₋₁`. They pick the number under or after the cursor, as the built-in commands do, and take a count and repeat with `.`. Plain numbers are left to the built-in commands. Turn this off with `increment = { enabled = false }`.
+In Agda buffers, we extend `<C-a>` and `<C-x>` to also work with sub-/supscripts: `x₁` → `x₂`, `n⁹` → `n¹⁰`, `x₀` → `x₋₁`.
+Turn this off with `increment = { enabled = false }`.
 
 ## Hover
 
@@ -155,7 +136,25 @@ What is offered depends on where the cursor is:
 
 Keywords, pragmas, options and built-ins come with the manual's explanation; a module shows the comment at the top of its file once selected. What a module exports comes from Agda, which checks a scratch module importing it; the first time that can take a few seconds (Agda loads the module's dependencies), after that it is cached.
 
+
+## Development
+
+All development is done using the Nix package manager: https://nixos.org/.
+
+```sh
+nix develop                              
+(cd server && cabal build)
+nix build .#agdalicious-lsp               # the server
+nix build .#agdalicious-nvim              # the plugin, as a vim plugin derivation
+nix run .#nvim -- test/Example.agda       # throwaway neovim with both wired up
+nix build .#agdalicious-manual            # the hover texts from the Agda user manual
+```
+
 ## Protocol
+
+> [!WARNING]
+> This is currently being developed.
+> The idea is to have an infoview like [lean.nvim](https://github.com/Julian/lean.nvim), but it is not really clear yet, if this is needed.
 
 `agda/infoview` (client → server request)
 
