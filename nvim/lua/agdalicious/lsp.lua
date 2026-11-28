@@ -92,6 +92,40 @@ function M.compute(buf, mode, expr)
   }, { client_id = client.id, bufnr = buf })
 end
 
+--- Stop the agdalicious server and start a new one for the buffers it had.
+function M.restart(config)
+  local clients = vim.lsp.get_clients({ name = M.name })
+  local bufs = {}
+  for _, client in ipairs(clients) do
+    for buf in pairs(client.attached_buffers) do
+      table.insert(bufs, buf)
+    end
+    client:stop()
+  end
+  local tries = 0
+  local function start_when_stopped()
+    tries = tries + 1
+    local running = vim.tbl_filter(function(c)
+      return not c:is_stopped()
+    end, clients)
+    if #running > 0 and tries < 30 then
+      vim.defer_fn(start_when_stopped, 100)
+      return
+    end
+    -- the server did not stop in time: stop it for good
+    for _, client in ipairs(running) do
+      client:stop(true)
+    end
+    for _, buf in ipairs(bufs) do
+      if vim.api.nvim_buf_is_loaded(buf) then
+        M.start(buf, config)
+      end
+    end
+    vim.notify("agdalicious: restarted the server", vim.log.levels.INFO)
+  end
+  start_when_stopped()
+end
+
 --- The agdalicious client attached to `buf`, if any.
 function M.client(buf)
   return vim.lsp.get_clients({ bufnr = buf, name = M.name })[1]

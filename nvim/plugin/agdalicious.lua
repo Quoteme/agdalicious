@@ -34,3 +34,7 @@ end, {
   bang = true,
   desc = "Evaluate an Agda expression (the argument, the selection, or asked for) to normal form; ! uses its Show instance",
 })
+
+vim.api.nvim_create_user_command("AgdaRestart", function()
+  require("agdalicious.lsp").restart(require("agdalicious").config.lsp)
+end, { desc = "Restart agdalicious-lsp" })
