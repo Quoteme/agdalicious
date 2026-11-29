@@ -1,0 +1,313 @@
+{
+  "name": "agdalicious",
+  "displayName": "agdalicious",
+  "description": "Agda support backed by agdalicious-lsp",
+  "version": "0.0.1",
+  "publisher": "happel",
+  "author": "Luca Leon Happel",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quoteme/agdalicious",
+    "directory": "vscode"
+  },
+  "homepage": "https://github.com/quoteme/agdalicious#readme",
+  "bugs": {
+    "url": "https://github.com/quoteme/agdalicious/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:agda"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "agda",
+        "aliases": [
+          "Agda",
+          "agda"
+        ],
+        "extensions": [
+          ".agda",
+          ".lagda"
+        ],
+        "filenamePatterns": [
+          "*.lagda.*"
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "agdalicious",
+      "properties": {
+        "agdalicious.lsp.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "agdalicious-lsp"
+          ],
+          "description": "The command (and its arguments) that starts agdalicious-lsp. Changing it restarts the server."
+        },
+        "agdalicious.foreign": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "command": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "languageId": {
+                "type": "string"
+              },
+              "extension": {
+                "type": "string"
+              }
+            }
+          },
+          "markdownDescription": "The language server for each backend's `FOREIGN`/`COMPILE` code, over the defaults (GHC: `haskell-language-server-wrapper`, C/CPP: `clangd`, JS: `typescript-language-server`), e.g. `{\"GHC\": {\"command\": [\"hls\", \"--lsp\"]}, \"JS\": null}`. Changing it restarts the server."
+        },
+        "agdalicious.unicode.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Replace \\-abbreviations (\\to, \\bZ, ...) with Unicode characters while typing in Agda files."
+        },
+        "agdalicious.unicode.leader": {
+          "type": "string",
+          "default": "\\",
+          "minLength": 1,
+          "description": "The character that starts an abbreviation."
+        },
+        "agdalicious.unicode.delay": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "markdownDescription": "Milliseconds without typing after which a complete abbreviation is replaced (`\\bZ` → `ℤ`). This also replaces abbreviations that could still grow (`\\to` could still become `\\top`). Typing a character that cannot continue the abbreviation replaces it at once. With `0`, an abbreviation that cannot grow is replaced as soon as it is typed, and one that can grow waits for the next character."
+        },
+        "agdalicious.unicode.abbreviations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default": {
+            "to": "→",
+            "->": "→",
+            "r": "→",
+            "<-": "←",
+            "<->": "↔",
+            "=>": "⇒",
+            "<=": "⇐",
+            "<=>": "⇔",
+            "mapsto": "↦",
+            "|->": "↦",
+            "forall": "∀",
+            "all": "∀",
+            "exists": "∃",
+            "ex": "∃",
+            "and": "∧",
+            "or": "∨",
+            "neg": "¬",
+            "not": "¬",
+            "top": "⊤",
+            "bot": "⊥",
+            "|-": "⊢",
+            "qed": "∎",
+            "==": "≡",
+            "=n": "≢",
+            "equiv": "≡",
+            "ne": "≠",
+            "neq": "≠",
+            "le": "≤",
+            "leq": "≤",
+            "ge": "≥",
+            "geq": "≥",
+            "~": "∼",
+            "~~": "≈",
+            "?=": "≟",
+            "::": "∷",
+            "in": "∈",
+            "notin": "∉",
+            "sub": "⊂",
+            "subseteq": "⊆",
+            "sup": "⊃",
+            "supseteq": "⊇",
+            "cup": "∪",
+            "cap": "∩",
+            "u+": "⊎",
+            "uplus": "⊎",
+            "x": "×",
+            "times": "×",
+            "emptyset": "∅",
+            "o": "∘",
+            "circ": "∘",
+            "inf": "∞",
+            "infty": "∞",
+            "bN": "ℕ",
+            "bZ": "ℤ",
+            "bQ": "ℚ",
+            "bR": "ℝ",
+            "bC": "ℂ",
+            "bB": "𝔹",
+            "<": "⟨",
+            ">": "⟩",
+            "[[": "⟦",
+            "]]": "⟧",
+            "{{": "⦃",
+            "}}": "⦄",
+            "lambda": "λ",
+            "Gl": "λ",
+            "Ga": "α",
+            "alpha": "α",
+            "Gb": "β",
+            "beta": "β",
+            "Gg": "γ",
+            "gamma": "γ",
+            "Gd": "δ",
+            "delta": "δ",
+            "Ge": "ε",
+            "epsilon": "ε",
+            "Gm": "μ",
+            "mu": "μ",
+            "Gp": "π",
+            "pi": "π",
+            "Gs": "σ",
+            "sigma": "σ",
+            "Gt": "τ",
+            "tau": "τ",
+            "Gf": "φ",
+            "phi": "φ",
+            "Gw": "ω",
+            "omega": "ω",
+            "GG": "Γ",
+            "Gamma": "Γ",
+            "GD": "Δ",
+            "Delta": "Δ",
+            "GS": "Σ",
+            "Sigma": "Σ",
+            "GP": "Π",
+            "Pi": "Π",
+            "GW": "Ω",
+            "Omega": "Ω",
+            "'": "′",
+            "''": "″",
+            "_0": "₀",
+            "^0": "⁰",
+            "_1": "₁",
+            "^1": "¹",
+            "_2": "₂",
+            "^2": "²",
+            "_3": "₃",
+            "^3": "³",
+            "_4": "₄",
+            "^4": "⁴",
+            "_5": "₅",
+            "^5": "⁵",
+            "_6": "₆",
+            "^6": "⁶",
+            "_7": "₇",
+            "^7": "⁷",
+            "_8": "₈",
+            "^8": "⁸",
+            "_9": "₉",
+            "^9": "⁹"
+          },
+          "markdownDescription": "Abbreviations (written without the leader) and what they become. Entries you add are merged with the defaults; set an entry to `null` to remove a default."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "agdalicious.computeNormal",
+        "title": "Compute (to normal form)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.computeHead",
+        "title": "Compute (to head normal form)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.computeIgnoreAbstract",
+        "title": "Compute (ignoring abstract)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.computeShow",
+        "title": "Compute! (with its Show instance)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.info.toggle",
+        "title": "Info (toggle the infoview)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.info.open",
+        "title": "Info: Open",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.info.close",
+        "title": "Info: Close",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.restart",
+        "title": "Restart (the language server)",
+        "category": "Agda"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "agdalicious.computeNormal",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.computeHead",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.computeIgnoreAbstract",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.computeShow",
+          "when": "editorLangId == agda"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

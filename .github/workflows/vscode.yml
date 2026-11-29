@@ -1,0 +1,100 @@
+name: VS Code extension
+
+# Packages the extension (vscode/) on every change to it, and publishes it to
+# the Visual Studio Marketplace when a tag vscode/vX.Y.Z is pushed, X.Y.Z
+# being the version in vscode/package.json. (Not v*: those are the server's
+# releases, see release.yml; its v* does not match vscode/v*, as * stops at /.)
+#
+#   git tag vscode/v0.1.0 && git push origin vscode/v0.1.0
+#
+# Publishing uses the Marketplace's trusted publishing (OpenID Connect): no
+# token or secret, but a publishing policy for the publisher in package.json
+# that names this repository, this workflow (vscode.yml) and the environment
+# "marketplace".
+
+on:
+  push:
+    branches: [master]
+    tags: ["vscode/v*"]
+    paths: ["vscode/**", ".github/workflows/vscode.yml"]
+  pull_request:
+    paths: ["vscode/**", ".github/workflows/vscode.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    outputs:
+      vsix: ${{ steps.package.outputs.vsix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+
+      - run: npm ci
+
+      - name: Check that the tag is the version in package.json
+        if: startsWith(github.ref, 'refs/tags/vscode/v')
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [[ "${GITHUB_REF_NAME#vscode/v}" != "$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME, but package.json has version $version"
+            exit 1
+          fi
+
+      - name: Package
+        id: package
+        run: |
+          vsix="agdalicious-$(node -p 'require("./package.json").version').vsix"
+          npx vsce package --out "$vsix"
+          echo "vsix=$vsix" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: vscode/${{ steps.package.outputs.vsix }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish to the Marketplace
+    if: startsWith(github.ref, 'refs/tags/vscode/v')
+    needs: package
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      # for the OIDC token the Marketplace trusts
+      id-token: write
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+
+      # for vsce
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: vscode
+
+      - name: Publish
+        run: npx vsce publish --oidc --packagePath "${{ needs.package.outputs.vsix }}"
