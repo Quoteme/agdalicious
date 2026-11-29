@@ -7,8 +7,10 @@ name: VS Code extension
 #
 #   git tag vscode/v0.1.0 && git push origin vscode/v0.1.0
 #
-# Publishing needs the secret VSCE_PAT: an Azure DevOps personal access token
-# with the Marketplace (Manage) scope, for the publisher in package.json.
+# Publishing uses the Marketplace's trusted publishing (OpenID Connect): no
+# token or secret, but a publishing policy for the publisher in package.json
+# that names this repository, this workflow (vscode.yml) and the environment
+# "marketplace".
 
 on:
   push:
@@ -69,6 +71,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/vscode/v')
     needs: package
     runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      # for the OIDC token the Marketplace trusts
+      id-token: write
     defaults:
       run:
         working-directory: vscode
@@ -90,6 +97,4 @@ jobs:
           path: vscode
 
       - name: Publish
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx vsce publish --packagePath "${{ needs.package.outputs.vsix }}"
+        run: npx vsce publish --oidc --packagePath "${{ needs.package.outputs.vsix }}"

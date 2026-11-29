@@ -3,7 +3,8 @@
   "displayName": "agdalicious",
   "description": "Agda support backed by agdalicious-lsp",
   "version": "0.0.1",
-  "publisher": "agdalicious",
+  "publisher": "happel",
+  "author": "Luca Leon Happel",
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
