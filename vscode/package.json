@@ -4,6 +4,16 @@
   "description": "Agda support backed by agdalicious-lsp",
   "version": "0.0.1",
   "publisher": "agdalicious",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quoteme/agdalicious",
+    "directory": "vscode"
+  },
+  "homepage": "https://github.com/quoteme/agdalicious#readme",
+  "bugs": {
+    "url": "https://github.com/quoteme/agdalicious/issues"
+  },
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
@@ -287,11 +297,13 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.6.0"
   },
   "dependencies": {

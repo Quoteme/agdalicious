@@ -2,3 +2,5 @@
 src/**
 tsconfig.json
 **/*.map
+media/vscode-icon.png
+node_modules/.bin/**
