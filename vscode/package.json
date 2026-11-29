@@ -8,24 +8,184 @@
   "engines": {
     "vscode": "^1.90.0"
   },
-  "categories": ["Programming Languages"],
+  "categories": [
+    "Programming Languages"
+  ],
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:agda"
+  ],
   "contributes": {
     "languages": [
       {
         "id": "agda",
-        "aliases": ["Agda", "agda"],
-        "extensions": [".agda"]
+        "aliases": [
+          "Agda",
+          "agda"
+        ],
+        "extensions": [
+          ".agda",
+          ".lagda"
+        ],
+        "filenamePatterns": [
+          "*.lagda.*"
+        ]
       }
     ],
-    "commands": [
-      {
-        "command": "agdalicious.hello",
-        "title": "Hello",
-        "category": "Agda"
+    "configuration": {
+      "title": "agdalicious",
+      "properties": {
+        "agdalicious.unicode.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Replace \\-abbreviations (\\to, \\bZ, ...) with Unicode characters while typing in Agda files."
+        },
+        "agdalicious.unicode.leader": {
+          "type": "string",
+          "default": "\\",
+          "minLength": 1,
+          "description": "The character that starts an abbreviation."
+        },
+        "agdalicious.unicode.delay": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "markdownDescription": "Milliseconds without typing after which a complete abbreviation is replaced (`\\bZ` → `ℤ`). This also replaces abbreviations that could still grow (`\\to` could still become `\\top`). Typing a character that cannot continue the abbreviation replaces it at once. With `0`, an abbreviation that cannot grow is replaced as soon as it is typed, and one that can grow waits for the next character."
+        },
+        "agdalicious.unicode.abbreviations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default": {
+            "to": "→",
+            "->": "→",
+            "r": "→",
+            "<-": "←",
+            "<->": "↔",
+            "=>": "⇒",
+            "<=": "⇐",
+            "<=>": "⇔",
+            "mapsto": "↦",
+            "|->": "↦",
+            "forall": "∀",
+            "all": "∀",
+            "exists": "∃",
+            "ex": "∃",
+            "and": "∧",
+            "or": "∨",
+            "neg": "¬",
+            "not": "¬",
+            "top": "⊤",
+            "bot": "⊥",
+            "|-": "⊢",
+            "qed": "∎",
+            "==": "≡",
+            "=n": "≢",
+            "equiv": "≡",
+            "ne": "≠",
+            "neq": "≠",
+            "le": "≤",
+            "leq": "≤",
+            "ge": "≥",
+            "geq": "≥",
+            "~": "∼",
+            "~~": "≈",
+            "?=": "≟",
+            "::": "∷",
+            "in": "∈",
+            "notin": "∉",
+            "sub": "⊂",
+            "subseteq": "⊆",
+            "sup": "⊃",
+            "supseteq": "⊇",
+            "cup": "∪",
+            "cap": "∩",
+            "u+": "⊎",
+            "uplus": "⊎",
+            "x": "×",
+            "times": "×",
+            "emptyset": "∅",
+            "o": "∘",
+            "circ": "∘",
+            "inf": "∞",
+            "infty": "∞",
+            "bN": "ℕ",
+            "bZ": "ℤ",
+            "bQ": "ℚ",
+            "bR": "ℝ",
+            "bC": "ℂ",
+            "bB": "𝔹",
+            "<": "⟨",
+            ">": "⟩",
+            "[[": "⟦",
+            "]]": "⟧",
+            "{{": "⦃",
+            "}}": "⦄",
+            "lambda": "λ",
+            "Gl": "λ",
+            "Ga": "α",
+            "alpha": "α",
+            "Gb": "β",
+            "beta": "β",
+            "Gg": "γ",
+            "gamma": "γ",
+            "Gd": "δ",
+            "delta": "δ",
+            "Ge": "ε",
+            "epsilon": "ε",
+            "Gm": "μ",
+            "mu": "μ",
+            "Gp": "π",
+            "pi": "π",
+            "Gs": "σ",
+            "sigma": "σ",
+            "Gt": "τ",
+            "tau": "τ",
+            "Gf": "φ",
+            "phi": "φ",
+            "Gw": "ω",
+            "omega": "ω",
+            "GG": "Γ",
+            "Gamma": "Γ",
+            "GD": "Δ",
+            "Delta": "Δ",
+            "GS": "Σ",
+            "Sigma": "Σ",
+            "GP": "Π",
+            "Pi": "Π",
+            "GW": "Ω",
+            "Omega": "Ω",
+            "'": "′",
+            "''": "″",
+            "_0": "₀",
+            "^0": "⁰",
+            "_1": "₁",
+            "^1": "¹",
+            "_2": "₂",
+            "^2": "²",
+            "_3": "₃",
+            "^3": "³",
+            "_4": "₄",
+            "^4": "⁴",
+            "_5": "₅",
+            "^5": "⁵",
+            "_6": "₆",
+            "^6": "⁶",
+            "_7": "₇",
+            "^7": "⁷",
+            "_8": "₈",
+            "^8": "⁸",
+            "_9": "₉",
+            "^9": "⁹"
+          },
+          "markdownDescription": "Abbreviations (written without the leader) and what they become. Entries you add are merged with the defaults; set an entry to `null` to remove a default."
+        }
       }
-    ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
