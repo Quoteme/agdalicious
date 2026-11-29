@@ -24,12 +24,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("agdalicious.evaluate", evaluate("DefaultCompute")),
-    vscode.commands.registerCommand("agdalicious.evaluateShow", evaluate("UseShowInstance")),
+    // :AgdaCompute, :AgdaCompute! and the server's other ComputeModes
+    vscode.commands.registerCommand("agdalicious.computeNormal", evaluate("DefaultCompute")),
+    vscode.commands.registerCommand("agdalicious.computeHead", evaluate("HeadCompute")),
+    vscode.commands.registerCommand("agdalicious.computeIgnoreAbstract", evaluate("IgnoreAbstract")),
+    vscode.commands.registerCommand("agdalicious.computeShow", evaluate("UseShowInstance")),
+    // :AgdaRestart
     vscode.commands.registerCommand("agdalicious.restart", () => lsp.restart()),
-    vscode.commands.registerCommand("agdalicious.infoview.toggle", () => infoview.toggle()),
-    vscode.commands.registerCommand("agdalicious.infoview.open", () => infoview.open()),
-    vscode.commands.registerCommand("agdalicious.infoview.close", () => infoview.close()),
+    // :AgdaInfo [toggle|open|close]
+    vscode.commands.registerCommand("agdalicious.info.toggle", () => infoview.toggle()),
+    vscode.commands.registerCommand("agdalicious.info.open", () => infoview.open()),
+    vscode.commands.registerCommand("agdalicious.info.close", () => infoview.close()),
   );
 
   await lsp.start();

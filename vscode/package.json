@@ -223,44 +223,62 @@
     },
     "commands": [
       {
-        "command": "agdalicious.evaluate",
-        "title": "Evaluate (selection or expression)",
+        "command": "agdalicious.computeNormal",
+        "title": "Compute (to normal form)",
         "category": "Agda"
       },
       {
-        "command": "agdalicious.evaluateShow",
-        "title": "Evaluate and Show (with its Show instance)",
+        "command": "agdalicious.computeHead",
+        "title": "Compute (to head normal form)",
         "category": "Agda"
       },
       {
-        "command": "agdalicious.infoview.toggle",
-        "title": "Toggle Infoview",
+        "command": "agdalicious.computeIgnoreAbstract",
+        "title": "Compute (ignoring abstract)",
         "category": "Agda"
       },
       {
-        "command": "agdalicious.infoview.open",
-        "title": "Open Infoview",
+        "command": "agdalicious.computeShow",
+        "title": "Compute! (with its Show instance)",
         "category": "Agda"
       },
       {
-        "command": "agdalicious.infoview.close",
-        "title": "Close Infoview",
+        "command": "agdalicious.info.toggle",
+        "title": "Info (toggle the infoview)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.info.open",
+        "title": "Info: Open",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.info.close",
+        "title": "Info: Close",
         "category": "Agda"
       },
       {
         "command": "agdalicious.restart",
-        "title": "Restart Language Server",
+        "title": "Restart (the language server)",
         "category": "Agda"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "agdalicious.evaluate",
+          "command": "agdalicious.computeNormal",
           "when": "editorLangId == agda"
         },
         {
-          "command": "agdalicious.evaluateShow",
+          "command": "agdalicious.computeHead",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.computeIgnoreAbstract",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.computeShow",
           "when": "editorLangId == agda"
         }
       ]
