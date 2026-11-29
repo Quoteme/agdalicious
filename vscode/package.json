@@ -35,6 +35,41 @@
     "configuration": {
       "title": "agdalicious",
       "properties": {
+        "agdalicious.lsp.command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "agdalicious-lsp"
+          ],
+          "description": "The command (and its arguments) that starts agdalicious-lsp. Changing it restarts the server."
+        },
+        "agdalicious.foreign": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "command": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "languageId": {
+                "type": "string"
+              },
+              "extension": {
+                "type": "string"
+              }
+            }
+          },
+          "markdownDescription": "The language server for each backend's `FOREIGN`/`COMPILE` code, over the defaults (GHC: `haskell-language-server-wrapper`, C/CPP: `clangd`, JS: `typescript-language-server`), e.g. `{\"GHC\": {\"command\": [\"hls\", \"--lsp\"]}, \"JS\": null}`. Changing it restarts the server."
+        },
         "agdalicious.unicode.enabled": {
           "type": "boolean",
           "default": true,
@@ -185,6 +220,50 @@
           "markdownDescription": "Abbreviations (written without the leader) and what they become. Entries you add are merged with the defaults; set an entry to `null` to remove a default."
         }
       }
+    },
+    "commands": [
+      {
+        "command": "agdalicious.evaluate",
+        "title": "Evaluate (selection or expression)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.evaluateShow",
+        "title": "Evaluate and Show (with its Show instance)",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.infoview.toggle",
+        "title": "Toggle Infoview",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.infoview.open",
+        "title": "Open Infoview",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.infoview.close",
+        "title": "Close Infoview",
+        "category": "Agda"
+      },
+      {
+        "command": "agdalicious.restart",
+        "title": "Restart Language Server",
+        "category": "Agda"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "agdalicious.evaluate",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "agdalicious.evaluateShow",
+          "when": "editorLangId == agda"
+        }
+      ]
     }
   },
   "scripts": {
@@ -196,5 +275,8 @@
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.90.0",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
   }
 }
