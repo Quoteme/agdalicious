@@ -6,9 +6,15 @@ diagnostics, hovers, completion, go to definition, and Agda's goal commands
 
 ## Requirements
 
-`agdalicious-lsp` and `agda` must be installed and on your `PATH`. See the
+`agda` must be installed and on your `PATH`. See the
 [project README](https://github.com/quoteme/agdalicious#readme) for how to
-install them. If the server is somewhere else, set `agdalicious.lsp.command`.
+install it.
+
+The language server, `agdalicious-lsp`, comes with the extension on Linux
+(x64, arm64), macOS (Apple silicon) and Windows (x64). On other platforms,
+install it too (see the project README) and put it on your `PATH`, or set
+`agdalicious.lsp.command` to it. To use a server of your own anywhere, set
+`agdalicious.lsp.command`.
 
 Optionally, for completion, hovers and diagnostics in the Haskell code of
 `FOREIGN GHC` and `COMPILE GHC` pragmas, also put `haskell-language-server`
@@ -38,6 +44,7 @@ Emacs mode: `\bN` → `ℕ`, `\to` → `→`, `\lambda` → `λ`, `\_1` → `₁
 
 ## Settings
 
-- `agdalicious.lsp.command`: how to start the server (default `["agdalicious-lsp"]`).
+- `agdalicious.lsp.command`: how to start the server (default: the one that
+  comes with the extension, else `agdalicious-lsp` from `PATH`).
 - `agdalicious.foreign`: the language servers for `FOREIGN`/`COMPILE` code,
   e.g. `{"GHC": {"command": ["haskell-language-server-wrapper", "--lsp"]}, "JS": null}`.

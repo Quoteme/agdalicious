@@ -51,10 +51,8 @@
           "items": {
             "type": "string"
           },
-          "default": [
-            "agdalicious-lsp"
-          ],
-          "description": "The command (and its arguments) that starts agdalicious-lsp. Changing it restarts the server."
+          "default": [],
+          "markdownDescription": "The command (and its arguments) that starts agdalicious-lsp. Empty (the default): the server that comes with the extension, or, on platforms it comes without, `agdalicious-lsp` from `PATH`. Changing it restarts the server."
         },
         "agdalicious.foreign": {
           "type": "object",

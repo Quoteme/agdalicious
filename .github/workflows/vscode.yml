@@ -1,11 +1,20 @@
 name: VS Code extension
 
-# Packages the extension (vscode/) on every change to it, and publishes it to
-# the Visual Studio Marketplace when a tag vscode/vX.Y.Z is pushed, X.Y.Z
-# being the version in vscode/package.json. (Not v*: those are the server's
-# releases, see release.yml; its v* does not match vscode/v*, as * stops at /.)
+# Packages the extension (vscode/), and publishes it to the Visual Studio
+# Marketplace when a tag vscode/vX.Y.Z is pushed, X.Y.Z being the version in
+# vscode/package.json:
 #
 #   git tag vscode/v0.1.0 && git push origin vscode/v0.1.0
+#
+# (Not v*: those are the server's releases, see release.yml.)
+#
+# What is published: a package for each platform agdalicious-lsp is built for,
+# with that binary in server/, and one without, for every other platform
+# (there the extension runs agdalicious-lsp from PATH). The binaries are built
+# by release.yml, which runs on every push to master and on vscode/v* tags;
+# when it is done, it starts this workflow (workflow_run), which packages the
+# extension with them, and for a vscode/v* tag publishes it. A pull request
+# that changes the extension is only packaged, without the server.
 #
 # Publishing uses the Marketplace's trusted publishing (OpenID Connect): no
 # token or secret, but a publishing policy for the publisher in package.json
@@ -13,26 +22,23 @@ name: VS Code extension
 # "marketplace".
 
 on:
-  push:
-    branches: [master]
-    tags: ["vscode/v*"]
-    paths: ["vscode/**", ".github/workflows/vscode.yml"]
+  workflow_run:
+    workflows: ["Build and release agdalicious-lsp"]
+    types: [completed]
   pull_request:
     paths: ["vscode/**", ".github/workflows/vscode.yml"]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  package:
-    name: Package
+  check:
+    name: Package (without the server)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: vscode
-    outputs:
-      vsix: ${{ steps.package.outputs.vsix }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,31 +50,90 @@ jobs:
 
       - run: npm ci
 
+      - run: npx vsce package
+
+  package:
+    name: Package
+    # only pushes (to master, or a tag) whose binaries were built: not pull
+    # requests, whose code (and so whose binaries) nobody has vouched for
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # to download release.yml's artifacts
+      actions: read
+    defaults:
+      run:
+        working-directory: vscode
+    env:
+      # the branch, or for a tag push the tag
+      REF: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      # what release.yml built, not the default branch this workflow runs on
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+
+      - run: npm ci
+
       - name: Check that the tag is the version in package.json
-        if: startsWith(github.ref, 'refs/tags/vscode/v')
+        if: startsWith(github.event.workflow_run.head_branch, 'vscode/v')
         run: |
           version="$(node -p 'require("./package.json").version')"
-          if [[ "${GITHUB_REF_NAME#vscode/v}" != "$version" ]]; then
-            echo "::error::tag $GITHUB_REF_NAME, but package.json has version $version"
+          if [[ "${REF#vscode/v}" != "$version" ]]; then
+            echo "::error::tag $REF, but package.json has version $version"
             exit 1
           fi
 
+      - name: Get the binaries release.yml built
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agdalicious-lsp-*
+          path: bin
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
       - name: Package
-        id: package
         run: |
-          vsix="agdalicious-$(node -p 'require("./package.json").version').vsix"
-          npx vsce package --out "$vsix"
-          echo "vsix=$vsix" >> "$GITHUB_OUTPUT"
+          version="$(node -p 'require("./package.json").version')"
+          # without the server, for the other platforms
+          npx vsce package --out "agdalicious-$version.vsix"
+          # release.yml's name for each platform, and VS Code's
+          while read -r platform target; do
+            rm -rf server && mkdir server
+            archive="../bin/agdalicious-lsp-$platform/agdalicious-lsp-$platform"
+            if [[ -f "$archive.zip" ]]; then
+              unzip -j -d server "$archive.zip" "*/agdalicious-lsp.exe"
+            else
+              tar -xzf "$archive.tar.gz" -C server --strip-components=1 "agdalicious-lsp-$platform/agdalicious-lsp"
+            fi
+            ls -l server
+            npx vsce package --target "$target" --out "agdalicious-$target-$version.vsix"
+          done <<'EOF'
+          linux-x86_64 linux-x64
+          linux-aarch64 linux-arm64
+          macos-aarch64 darwin-arm64
+          windows-x86_64 win32-x64
+          EOF
 
       - uses: actions/upload-artifact@v4
         with:
           name: vsix
-          path: vscode/${{ steps.package.outputs.vsix }}
+          path: vscode/*.vsix
           if-no-files-found: error
 
   publish:
     name: Publish to the Marketplace
-    if: startsWith(github.ref, 'refs/tags/vscode/v')
+    if: startsWith(github.event.workflow_run.head_branch, 'vscode/v')
     needs: package
     runs-on: ubuntu-latest
     environment: marketplace
@@ -81,6 +146,8 @@ jobs:
         working-directory: vscode
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -94,7 +161,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: vsix
-          path: vscode
+          path: vsix
 
       - name: Publish
-        run: npx vsce publish --oidc --packagePath "${{ needs.package.outputs.vsix }}"
+        run: |
+          ls -l ../vsix
+          npx vsce publish --oidc --packagePath ../vsix/*.vsix

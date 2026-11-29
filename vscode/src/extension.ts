@@ -4,7 +4,7 @@ import { Lsp } from "./lsp";
 import { isAgda, UnicodeInput } from "./unicode";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  const lsp = new Lsp();
+  const lsp = new Lsp(context.extensionPath);
   const infoview = new Infoview(lsp);
   context.subscriptions.push(lsp, infoview, new UnicodeInput());
 

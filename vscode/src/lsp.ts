@@ -5,12 +5,33 @@
 //     is in the hole and the hole is empty, ask for it first.
 //   * agdalicious.compute: evaluate an expression in the scope of a document
 //     (asked for if not given), and show what it came to.
+import * as fs from "fs";
+import * as path from "path";
 import * as vscode from "vscode";
 import { LanguageClient, LanguageClientOptions, ServerOptions } from "vscode-languageclient/node";
 
 const GOAL = "agdalicious.goal";
 const COMPUTE = "agdalicious.compute";
 const README = "https://github.com/quoteme/agdalicious#readme";
+
+/** Where `name` is on PATH (as the server will look for it), if it is. */
+function onPath(name: string): string | undefined {
+  const exts = process.platform === "win32" ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";") : [""];
+  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+    for (const ext of exts) {
+      const file = path.join(dir, name + ext);
+      try {
+        fs.accessSync(file, fs.constants.X_OK);
+        if (fs.statSync(file).isFile()) {
+          return file;
+        }
+      } catch {
+        // not here
+      }
+    }
+  }
+  return undefined;
+}
 
 interface ComputeReply {
   expression: string;
@@ -23,7 +44,8 @@ export class Lsp implements vscode.Disposable {
   private readonly output = vscode.window.createOutputChannel("agdalicious");
   private readonly subscriptions: vscode.Disposable[] = [this.output];
 
-  constructor() {
+  // extensionPath: where the platform-specific package keeps its binary
+  constructor(private readonly extensionPath: string) {
     this.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
         // the server only reads these when it starts
@@ -40,7 +62,13 @@ export class Lsp implements vscode.Disposable {
 
   async start(): Promise<void> {
     const config = vscode.workspace.getConfiguration("agdalicious");
-    const [command, ...args] = config.get<string[]>("lsp.command", ["agdalicious-lsp"]);
+    // the server runs agda from PATH, and does not get far without it
+    if (onPath("agda") === undefined) {
+      void this.agdaNotFound();
+      return;
+    }
+    const [command, ...args] = this.serverCommand(config);
+    this.output.appendLine(`starting ${[command, ...args].join(" ")}`);
     const serverOptions: ServerOptions = { command, args };
     const clientOptions: LanguageClientOptions = {
       documentSelector: [{ scheme: "file", language: "agda" }],
@@ -68,6 +96,42 @@ export class Lsp implements vscode.Disposable {
       } else {
         void vscode.window.showErrorMessage(`agdalicious: could not start ${command} (${message}).`);
       }
+    }
+  }
+
+  /**
+   * The server to start: agdalicious.lsp.command if set, else the binary
+   * this extension comes with (in its platform-specific packages), else
+   * agdalicious-lsp from PATH.
+   */
+  private serverCommand(config: vscode.WorkspaceConfiguration): string[] {
+    const configured = config.get<string[]>("lsp.command", []);
+    if (configured.length > 0) {
+      return configured;
+    }
+    const bundled = path.join(this.extensionPath, "server", process.platform === "win32" ? "agdalicious-lsp.exe" : "agdalicious-lsp");
+    if (fs.existsSync(bundled)) {
+      if (process.platform !== "win32") {
+        try {
+          // in case unpacking the extension lost the executable bit
+          fs.accessSync(bundled, fs.constants.X_OK);
+        } catch {
+          fs.chmodSync(bundled, 0o755);
+        }
+      }
+      return [bundled];
+    }
+    return ["agdalicious-lsp"];
+  }
+
+  private async agdaNotFound(): Promise<void> {
+    const readme = "Open README";
+    const message =
+      "agdalicious: could not find agda on PATH. Install Agda (see the README of github.com/quoteme/agdalicious), " +
+      "then run Agda: Restart.";
+    this.output.appendLine(`${message} (${README})`);
+    if ((await vscode.window.showErrorMessage(message, readme)) === readme) {
+      await vscode.env.openExternal(vscode.Uri.parse(README));
     }
   }
 
