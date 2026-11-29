@@ -1,0 +1,40 @@
+{
+  "name": "agdalicious",
+  "displayName": "agdalicious",
+  "description": "Agda support backed by agdalicious-lsp",
+  "version": "0.0.1",
+  "publisher": "agdalicious",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Programming Languages"],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "agda",
+        "aliases": ["Agda", "agda"],
+        "extensions": [".agda"]
+      }
+    ],
+    "commands": [
+      {
+        "command": "agdalicious.hello",
+        "title": "Hello",
+        "category": "Agda"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.6.0"
+  }
+}
