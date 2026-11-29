@@ -2,7 +2,7 @@
   "name": "agdalicious",
   "displayName": "agdalicious",
   "description": "Agda support backed by agdalicious-lsp",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "happel",
   "author": "Luca Leon Happel",
   "icon": "media/icon.png",
