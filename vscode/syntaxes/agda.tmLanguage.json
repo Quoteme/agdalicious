@@ -1,0 +1,147 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Agda",
+  "scopeName": "source.agda",
+  "comment": "Lexical highlighting for Agda, after tree-sitter-agda/queries/highlights.scm. Agda names may contain almost any character, so a keyword or operator counts only as a whole token: between whitespace or one of ( ) { } ; . @ \".",
+  "patterns": [{ "include": "#code" }],
+  "repository": {
+    "code": {
+      "patterns": [
+        { "include": "#pragma" },
+        { "include": "#hole" },
+        { "include": "#block-comment" },
+        { "include": "#line-comment" },
+        { "include": "#string" },
+        { "include": "#char" },
+        { "include": "#module-name" },
+        { "include": "#type-definition" },
+        { "include": "#signature" },
+        { "include": "#keywords" },
+        { "include": "#sort" },
+        { "include": "#number" },
+        { "include": "#operators" },
+        { "include": "#punctuation" }
+      ]
+    },
+    "pragma": {
+      "name": "meta.preprocessor.agda",
+      "begin": "\\{-#",
+      "end": "#-\\}",
+      "beginCaptures": { "0": { "name": "punctuation.definition.preprocessor.agda" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.preprocessor.agda" } },
+      "patterns": [
+        {
+          "match": "(?<=\\{-#)\\s*([A-Z_]+)",
+          "captures": { "1": { "name": "keyword.other.preprocessor.agda" } }
+        },
+        { "include": "#string" }
+      ]
+    },
+    "block-comment": {
+      "name": "comment.block.agda",
+      "begin": "\\{-",
+      "end": "-\\}",
+      "patterns": [{ "include": "#block-comment" }]
+    },
+    "line-comment": {
+      "name": "comment.line.double-dash.agda",
+      "match": "(?:^|(?<=[\\s(){};]))--.*$"
+    },
+    "hole": {
+      "patterns": [
+        {
+          "name": "markup.italic.hole.agda",
+          "begin": "\\{!",
+          "end": "!\\}",
+          "patterns": [{ "include": "#hole" }]
+        },
+        {
+          "name": "markup.italic.hole.agda",
+          "match": "(?<![^\\s(){};.@\"])\\?(?![^\\s(){};.@\"])"
+        }
+      ]
+    },
+    "string": {
+      "name": "string.quoted.double.agda",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.agda", "match": "\\\\(?:[0-9]+|x[0-9a-fA-F]+|[^\\s])" }]
+    },
+    "char": {
+      "name": "string.quoted.single.agda",
+      "match": "(?<![^\\s(){};.@\"])'(?:\\\\(?:[0-9]+|x[0-9a-fA-F]+|[^\\s])|[^'\\\\])'(?![^\\s(){};.@\"])"
+    },
+    "number": {
+      "name": "constant.numeric.agda",
+      "match": "(?<![^\\s(){};.@\"])-?(?:0x[0-9a-fA-F_]+|0b[01_]+|[0-9][0-9_]*(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)(?![^\\s(){};@\"])"
+    },
+    "module-name": {
+      "match": "(?<![^\\s(){};.@\"])(module|import|open)\\s+(?!import(?![^\\s(){};.@\"]))([^\\s(){};@\"]+)",
+      "captures": {
+        "1": { "name": "keyword.control.import.agda" },
+        "2": { "name": "entity.name.namespace.agda" }
+      }
+    },
+    "type-definition": {
+      "match": "(?<![^\\s(){};.@\"])(data|codata|record)\\s+([^\\s(){};.@\"]+)",
+      "captures": {
+        "1": { "name": "storage.type.agda" },
+        "2": { "name": "entity.name.type.agda" }
+      }
+    },
+    "signature": {
+      "comment": "A name (or several) declared at the start of a line, as in `f : A`, a constructor or a field.",
+      "match": "^\\s*((?:[^\\s(){};.@\"]+\\s+)*?[^\\s(){};.@\"]+)\\s+(:)(?=\\s)",
+      "captures": {
+        "1": {
+          "patterns": [
+            { "include": "#keywords" },
+            { "name": "entity.name.function.agda", "match": "[^\\s]+" }
+          ]
+        },
+        "2": { "name": "keyword.operator.agda" }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.import.agda",
+          "match": "(?<![^\\s(){};.@\"])(?:open|import|as|using|hiding|renaming|to|public|module)(?![^\\s(){};.@\"])"
+        },
+        {
+          "name": "storage.type.agda",
+          "match": "(?<![^\\s(){};.@\"])(?:data|codata|record)(?![^\\s(){};.@\"])"
+        },
+        {
+          "name": "storage.modifier.agda",
+          "match": "(?<![^\\s(){};.@\"])(?:infixl|infixr|infix)(?![^\\s(){};.@\"])"
+        },
+        {
+          "name": "keyword.other.agda",
+          "match": "(?<![^\\s(){};.@\"])(?:where|let|in|do|with|rewrite|postulate|private|abstract|instance|interleaved|mutual|macro|variable|primitive|opaque|unfolding|constructor|field|pattern|syntax|eta-equality|no-eta-equality|inductive|coinductive|quote|quoteTerm|unquote|unquoteDecl|unquoteDef|tactic|forall|∀)(?![^\\s(){};.@\"])"
+        },
+        {
+          "name": "storage.type.function.agda",
+          "match": "(?<![^\\s(){};.@\"])(?:λ|\\\\)"
+        }
+      ]
+    },
+    "sort": {
+      "name": "support.type.builtin.agda",
+      "match": "(?<![^\\s(){};.@\"])(?:Set|Prop|SSet)(?:[0-9₀-₉]*|ω[0-9₀-₉]*)(?![^\\s(){};.@\"])"
+    },
+    "operators": {
+      "name": "keyword.operator.agda",
+      "match": "(?<![^\\s(){};.@\"])(?::|=|→|->|\\||←|<-)(?![^\\s(){};.@\"])"
+    },
+    "punctuation": {
+      "patterns": [
+        { "name": "punctuation.section.braces.agda", "match": "\\{\\{|\\}\\}|[⦃⦄⦇⦈]|\\(\\||\\|\\)" },
+        { "name": "punctuation.section.parens.agda", "match": "[(){}]" },
+        { "name": "punctuation.separator.agda", "match": ";" },
+        { "name": "keyword.operator.at.agda", "match": "@" },
+        { "name": "constant.language.underscore.agda", "match": "(?<![^\\s(){};.@\"])_(?![^\\s(){};.@\"])" }
+      ]
+    }
+  }
+}

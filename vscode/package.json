@@ -40,7 +40,15 @@
         ],
         "filenamePatterns": [
           "*.lagda.*"
-        ]
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "agda",
+        "scopeName": "source.agda",
+        "path": "./syntaxes/agda.tmLanguage.json"
       }
     ],
     "configuration": {
