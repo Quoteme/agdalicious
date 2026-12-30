@@ -9,7 +9,7 @@
 -- the way to an open document, so the mirror stays small.
 module Agdalicious.Shadow (Shadow, with, path, unshadow, unshadowText, write, restore, remove) where
 
-import Control.Exception (bracket)
+import Control.Exception (IOException, bracket, try)
 import Control.Monad (unless, when)
 import Data.Char (isAlpha, toLower, toUpper)
 import Data.List (isPrefixOf)
@@ -18,6 +18,11 @@ import Data.Text.IO.Utf8 qualified as T
 import System.Directory
 import System.FilePath
 import System.Process (getCurrentPid)
+#ifdef mingw32_HOST_OS
+import System.Exit (ExitCode (..))
+import System.Process (readCreateProcessWithExitCode, shell)
+import System.Win32.HardLink (createHardLink)
+#endif
 
 newtype Shadow = Shadow FilePath
 
@@ -100,7 +105,7 @@ restore s f = do
   p <- guarded s f
   expand s (takeDirectory (normalise f))
   removePathForcibly p
-  createFileLink (normalise f) p
+  linkFile (normalise f) p
 
 -- | Remove a file that is only in the mirror.
 remove :: Shadow -> FilePath -> IO ()
@@ -152,7 +157,51 @@ mirror orig copy = do
       let src = orig </> e
           dst = copy </> e
       isDir <- doesDirectoryExist src
-      if isDir then createDirectoryLink src dst else createFileLink src dst
+      if isDir then linkDirectory src dst else linkFile src dst
+
+-- | Link a directory in the mirror to its original, falling back to a
+-- Windows junction when symbolic links need privileges the user lacks.
+linkDirectory :: FilePath -> FilePath -> IO ()
+linkDirectory target link = do
+  result <- try (createDirectoryLink target link) :: IO (Either IOException ())
+  case result of
+    Right () -> pure ()
+    Left err -> fallbackDirectoryLink target link err
+
+-- | Link a file in the mirror to its original, falling back to a hard link
+-- or copy when symbolic links are unavailable.
+linkFile :: FilePath -> FilePath -> IO ()
+linkFile target link = do
+  result <- try (createFileLink target link) :: IO (Either IOException ())
+  case result of
+    Right () -> pure ()
+    Left _ -> fallbackFileLink target link
+
+#ifndef mingw32_HOST_OS
+fallbackDirectoryLink :: FilePath -> FilePath -> IOException -> IO ()
+fallbackDirectoryLink _ _ err = ioError err
+
+fallbackFileLink :: FilePath -> FilePath -> IO ()
+fallbackFileLink = copyFile
+#else
+fallbackDirectoryLink :: FilePath -> FilePath -> IOException -> IO ()
+fallbackDirectoryLink target link _ = do
+  let quote p = "\"" ++ p ++ "\""
+      cmd = "mklink /J " ++ quote link ++ " " ++ quote target
+  (code, _, errOut) <- readCreateProcessWithExitCode (shell cmd) ""
+  case code of
+    ExitSuccess -> pure ()
+    _ ->
+      ioError . userError $
+        "Agdalicious.Shadow: cannot create a directory link for " ++ show target ++ ": " ++ errOut
+
+fallbackFileLink :: FilePath -> FilePath -> IO ()
+fallbackFileLink target link = do
+  result <- try (createHardLink target link) :: IO (Either IOException ())
+  case result of
+    Right () -> pure ()
+    Left _ -> copyFile target link
+#endif
 
 -- * Portable path mapping
 
