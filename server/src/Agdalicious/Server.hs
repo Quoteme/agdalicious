@@ -301,11 +301,6 @@ messagesOf r =
 -- | Agda's messages start with their location: @/x/A.agda:11.5-8: error: …@.
 -- Those located in another file (an import that fails) go on the first line.
 diagnostic :: FilePath -> (DiagnosticSeverity, T.Text) -> Diagnostic
--- diagnostic file (sev, msg) = case T.splitOn ":" msg of
---   p : loc : rest | p == T.pack file, Just r <- range loc -> mk r (T.strip (T.intercalate ":" rest))
---   _ -> mk (Range (Position 0 0) (Position 0 0)) msg
---   where
---     mk r m = Diagnostic r (Just sev) Nothing Nothing (Just "agda") m Nothing Nothing Nothing
 diagnostic file (sev, msg) =
   case T.stripPrefix (T.pack file <> ":") msg of -- file path may contain semicolons, this gets rid of it
     Just locAndMsg ->
