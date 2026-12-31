@@ -8,16 +8,17 @@ import Control.Concurrent.MVar
 import Control.Exception (onException)
 import Control.Lens ((^?))
 import Control.Monad (unless, when)
-import Data.IORef
 import Data.Aeson ((.=))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Lens (key, _String)
+import Data.IORef
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Maybe (mapMaybe)
 import Data.Text qualified as T
 import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.Encoding qualified as TL
-import System.Directory (removeFile)
+import System.Directory (getTemporaryDirectory, makeAbsolute, removeFile)
+import System.FilePath ((</>))
 import System.IO
 import System.Process
 
@@ -61,13 +62,23 @@ command (Agda lock) file cmd = withMVar lock $ \(i, o, loaded) -> do
     () <$ run ("Cmd_load " <> show file <> " []")
   run cmd
 
--- | Whether this Agda knows a command (for a goal: @Cmd_give WithoutForce 0
--- noRange ""@): one it can't read, it says so instead of running it. It is
--- run for a file that does not exist, so that it changes nothing (and the
--- next command loads its file again).
+-- | Retrieves a temporary valid absolute file path of an agda file that is (almost) guaranteed to
+-- not exist.
+probePath :: IO FilePath
+probePath = do
+  tmp <- getTemporaryDirectory
+  pid <- getCurrentPid
+  makeAbsolute $ tmp </> ("agdalicious-probe-" <> show pid <> ".agda")
+
+-- | Whether this Agda knows a command (for a goal: @Cmd_give WithoutForce 0 noRange ""@). Works
+-- heuristically by running a test command on a file that does not exist (but it must be a valid
+-- absolute path in the OS otherwise the agda process in `Agda` crashes). If a command is unknown,
+-- "cannot read" is a substring of the returned response. Otherwise, a different file not found
+-- error message is returned instead.
 knows :: Agda -> String -> IO Bool
 knows (Agda lock) cmd = withMVar lock $ \(i, o, loaded) -> do
-  hPutStrLn i ("IOTCM \"/agdalicious-probe.agda\" None Direct (" <> cmd <> ")") >> hFlush i
+  path <- probePath
+  hPutStrLn i ("IOTCM " <> show path <> " None Direct (" <> cmd <> ")") >> hFlush i
   out <- untilPrompt o
   writeIORef loaded Nothing
   pure (not ("cannot read" `isInfixOf` out))

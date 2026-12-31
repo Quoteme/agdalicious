@@ -267,11 +267,11 @@ load uri = for_ (uriToFilePath uri) $ \file -> do
   responses <- liftIO (Agda.command agda copy ("Cmd_load " <> show copy <> " []"))
   -- a load that fails early has no highlighting: keep what the previous one said then
   let doc = Doc.fromResponses responses
-      unshadow t = t {site = first (T.unpack . Shadow.unshadow shadow . T.pack) <$> site t}
+      unshadow t = t {site = first (\p -> maybe p id (Shadow.unshadow shadow p)) <$> site t}
   unless (null (Doc.tokens doc)) . liftIO $
     modifyMVar_ documents (pure . Map.insert uri doc {Doc.tokens = map unshadow (Doc.tokens doc)})
   liftIO . modifyMVar_ agdaDiagnostics . (pure .) . Map.insert uri $
-    map (diagnostic file . fmap (Shadow.unshadow shadow)) (concatMap messagesOf responses)
+    map (diagnostic file . fmap (Shadow.unshadowText shadow)) (concatMap messagesOf responses)
   publish uri
 
 -- | Publish a document's diagnostics: Agda's, and those the language servers
@@ -301,11 +301,17 @@ messagesOf r =
 -- | Agda's messages start with their location: @/x/A.agda:11.5-8: error: …@.
 -- Those located in another file (an import that fails) go on the first line.
 diagnostic :: FilePath -> (DiagnosticSeverity, T.Text) -> Diagnostic
-diagnostic file (sev, msg) = case T.splitOn ":" msg of
-  p : loc : rest | p == T.pack file, Just r <- range loc -> mk r (T.strip (T.intercalate ":" rest))
-  _ -> mk (Range (Position 0 0) (Position 0 0)) msg
+diagnostic file (sev, msg) =
+  case T.stripPrefix (T.pack file <> ":") msg of -- file path may contain semicolons, this gets rid of it
+    Just locAndMsg ->
+      let (loc, m) = T.breakOn ":" locAndMsg
+      in case range loc of
+        Just r | not (T.null m) -> mk r $ T.strip $ T.drop 1 m
+        _ -> fallback
+    Nothing -> fallback
   where
     mk r m = Diagnostic r (Just sev) Nothing Nothing (Just "agda") m Nothing Nothing Nothing
+    fallback = mk (Range (Position 0 0) (Position 0 0)) msg
 
 -- | @11.5@, @11.5-8@ or @11.5-12.3@ (1-based, end exclusive).
 range :: T.Text -> Maybe Range
@@ -554,7 +560,7 @@ runGoalCommand uri g cmd input = do
       unless (null changes) . void $
         sendRequest SMethod_WorkspaceApplyEdit (ApplyWorkspaceEditParams (Just cmd) (WorkspaceEdit (Just (Map.singleton uri [TextEdit r t | (r, t) <- changes])) Nothing Nothing)) (const (pure ()))
       sh <- asks shadow
-      for_ notes $ \(err, t) -> tell (if err then MessageType_Error else MessageType_Info) (Shadow.unshadow sh t)
+      for_ notes $ \(err, t) -> tell (if err then MessageType_Error else MessageType_Info) (Shadow.unshadowText sh t)
       -- Agda says nothing when, for one, there is nothing in the hole to give
       when (null changes && null notes) . tell MessageType_Warning $
         if T.null (CodeAction.holeText h)
@@ -574,7 +580,7 @@ runCompute uri mode expr = do
   pure . Aeson.object $
     ("expression" .= expr) : case WorkspaceAction.computeResult rs of
       Right nf -> ["result" .= nf]
-      Left err -> ["error" .= Shadow.unshadow sh err]
+      Left err -> ["error" .= Shadow.unshadowText sh err]
 
 -- | The text in a hole (@{! x !}@: @x@; @?@: nothing).
 holeContents :: T.Text -> T.Text
@@ -916,9 +922,12 @@ hoverBack _ s = pure . \case
 definitionBack :: Uri -> Synced -> Definition |? ([DefinitionLink] |? Null) -> ServerM (Definition |? ([DefinitionLink] |? Null))
 definitionBack uri s r = do
   sh <- asks shadow
-  let at' u r'
+  let unshadowUri u = case uriToFilePath u of
+        Just p -> maybe u filePathToUri (Shadow.unshadow sh p)
+        Nothing -> u
+      at' u r'
         | toNormalizedUri u == toNormalizedUri (virtualUri s) = (uri,) <$> Foreign.fromVirtualRange (contents s) r'
-        | otherwise = Just (Uri (Shadow.unshadow sh (getUri u)), r')
+        | otherwise = Just (unshadowUri u, r')
       location (Location u r') = uncurry Location <$> at' u r'
       link (DefinitionLink (LocationLink origin u target selection)) = do
         (u', target') <- at' u target

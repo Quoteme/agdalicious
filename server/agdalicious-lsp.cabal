@@ -58,6 +58,10 @@ library
     , transformers
     , unliftio-core
 
+  if os(windows)
+    build-depends:
+      , Win32
+
 executable agdalicious-lsp
   import:         shared
   hs-source-dirs: app
