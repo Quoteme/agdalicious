@@ -24,6 +24,8 @@ import Agdalicious.Client qualified as Client
 import Agdalicious.CodeAction qualified as CodeAction
 import Agdalicious.Completion (Context (..))
 import Agdalicious.Completion qualified as Completion
+import Agdalicious.DiagnosticsParsing (PathMapping (..))
+import Agdalicious.DiagnosticsParsing qualified as DiagnosticsParsing
 import Agdalicious.Document (Document, Goal (..), Token (..), goalAt, offsetOf, positionOf, rangeOf, slice, tokenAt)
 import Agdalicious.Document qualified as Doc
 import Agdalicious.Foreign qualified as Foreign
@@ -67,7 +69,6 @@ import Language.LSP.Protocol.Message
 import Language.LSP.Protocol.Types
 import Language.LSP.Server
 import Language.LSP.VFS (file_text, vfsMap, virtualFileText)
-import Text.Read (readMaybe)
 
 type InfoviewMethod = 'Method_CustomMethod "agda/infoview" :: Method 'ClientToServer 'Request
 
@@ -267,11 +268,16 @@ load uri = for_ (uriToFilePath uri) $ \file -> do
   responses <- liftIO (Agda.command agda copy ("Cmd_load " <> show copy <> " []"))
   -- a load that fails early has no highlighting: keep what the previous one said then
   let doc = Doc.fromResponses responses
-      unshadow t = t {site = first (T.unpack . Shadow.unshadow shadow . T.pack) <$> site t}
+      unshadow t = t {site = first (\p -> maybe p id (Shadow.unshadow shadow p)) <$> site t}
+      paths =
+        PathMapping
+          { toOriginalPath = \raw -> maybe (T.unpack raw) id (Shadow.unshadow shadow (T.unpack raw))
+          , toOriginalText = Shadow.unshadowText shadow
+          }
   unless (null (Doc.tokens doc)) . liftIO $
     modifyMVar_ documents (pure . Map.insert uri doc {Doc.tokens = map unshadow (Doc.tokens doc)})
   liftIO . modifyMVar_ agdaDiagnostics . (pure .) . Map.insert uri $
-    map (diagnostic file . fmap (Shadow.unshadow shadow)) (concatMap messagesOf responses)
+    DiagnosticsParsing.diagnosticsOf paths file responses
   publish uri
 
 -- | Publish a document's diagnostics: Agda's, and those the language servers
@@ -289,33 +295,6 @@ publish uri = do
         , Just r <- [Foreign.reported (contents s) (d ^. L.range)]
         ]
   sendNotification SMethod_TextDocumentPublishDiagnostics (PublishDiagnosticsParams uri Nothing (fromAgda <> fromServers))
-
--- | The errors and warnings of a @DisplayInfo@ response (@Error@ or @AllGoalsWarnings@).
-messagesOf :: Aeson.Value -> [(DiagnosticSeverity, T.Text)]
-messagesOf r =
-  map (DiagnosticSeverity_Error,) (info (key "error" . key "message") <> info (key "errors" . values . key "message"))
-    <> map (DiagnosticSeverity_Warning,) (info (key "warnings" . values . key "message"))
-  where
-    info l = r ^.. key "info" . l . _String
-
--- | Agda's messages start with their location: @/x/A.agda:11.5-8: error: …@.
--- Those located in another file (an import that fails) go on the first line.
-diagnostic :: FilePath -> (DiagnosticSeverity, T.Text) -> Diagnostic
-diagnostic file (sev, msg) = case T.splitOn ":" msg of
-  p : loc : rest | p == T.pack file, Just r <- range loc -> mk r (T.strip (T.intercalate ":" rest))
-  _ -> mk (Range (Position 0 0) (Position 0 0)) msg
-  where
-    mk r m = Diagnostic r (Just sev) Nothing Nothing (Just "agda") m Nothing Nothing Nothing
-
--- | @11.5@, @11.5-8@ or @11.5-12.3@ (1-based, end exclusive).
-range :: T.Text -> Maybe Range
-range t = case map (traverse (readMaybe . T.unpack) . T.splitOn ".") (T.splitOn "-" t) of
-  [Just [l, c]] -> pos l c l c
-  [Just [l, c], Just [c']] -> pos l c l c'
-  [Just [l, c], Just [l', c']] -> pos l c l' c'
-  _ -> Nothing
-  where
-    pos l c l' c' = Just (Range (Position (l - 1) (c - 1)) (Position (l' - 1) (c' - 1)))
 
 -- | A document's text, the offset of a position in it, and what its last load said.
 at :: Uri -> Position -> MaybeT ServerM (Rope, Int, Document)
@@ -554,7 +533,7 @@ runGoalCommand uri g cmd input = do
       unless (null changes) . void $
         sendRequest SMethod_WorkspaceApplyEdit (ApplyWorkspaceEditParams (Just cmd) (WorkspaceEdit (Just (Map.singleton uri [TextEdit r t | (r, t) <- changes])) Nothing Nothing)) (const (pure ()))
       sh <- asks shadow
-      for_ notes $ \(err, t) -> tell (if err then MessageType_Error else MessageType_Info) (Shadow.unshadow sh t)
+      for_ notes $ \(err, t) -> tell (if err then MessageType_Error else MessageType_Info) (Shadow.unshadowText sh t)
       -- Agda says nothing when, for one, there is nothing in the hole to give
       when (null changes && null notes) . tell MessageType_Warning $
         if T.null (CodeAction.holeText h)
@@ -574,7 +553,7 @@ runCompute uri mode expr = do
   pure . Aeson.object $
     ("expression" .= expr) : case WorkspaceAction.computeResult rs of
       Right nf -> ["result" .= nf]
-      Left err -> ["error" .= Shadow.unshadow sh err]
+      Left err -> ["error" .= Shadow.unshadowText sh err]
 
 -- | The text in a hole (@{! x !}@: @x@; @?@: nothing).
 holeContents :: T.Text -> T.Text
@@ -916,9 +895,12 @@ hoverBack _ s = pure . \case
 definitionBack :: Uri -> Synced -> Definition |? ([DefinitionLink] |? Null) -> ServerM (Definition |? ([DefinitionLink] |? Null))
 definitionBack uri s r = do
   sh <- asks shadow
-  let at' u r'
+  let unshadowUri u = case uriToFilePath u of
+        Just p -> maybe u filePathToUri (Shadow.unshadow sh p)
+        Nothing -> u
+      at' u r'
         | toNormalizedUri u == toNormalizedUri (virtualUri s) = (uri,) <$> Foreign.fromVirtualRange (contents s) r'
-        | otherwise = Just (Uri (Shadow.unshadow sh (getUri u)), r')
+        | otherwise = Just (unshadowUri u, r')
       location (Location u r') = uncurry Location <$> at' u r'
       link (DefinitionLink (LocationLink origin u target selection)) = do
         (u', target') <- at' u target

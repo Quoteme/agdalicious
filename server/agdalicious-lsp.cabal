@@ -27,6 +27,7 @@ library
     Agdalicious.CodeAction.ImportSuggestion
     Agdalicious.CodeAction.QuestionToMeta
     Agdalicious.Completion
+    Agdalicious.DiagnosticsParsing
     Agdalicious.Document
     Agdalicious.Foreign
     Agdalicious.Hover
@@ -57,6 +58,10 @@ library
     , text-rope
     , transformers
     , unliftio-core
+
+  if os(windows)
+    build-depends:
+      , Win32
 
 executable agdalicious-lsp
   import:         shared
