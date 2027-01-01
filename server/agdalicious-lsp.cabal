@@ -27,6 +27,7 @@ library
     Agdalicious.CodeAction.ImportSuggestion
     Agdalicious.CodeAction.QuestionToMeta
     Agdalicious.Completion
+    Agdalicious.DiagnosticsParsing
     Agdalicious.Document
     Agdalicious.Foreign
     Agdalicious.Hover
